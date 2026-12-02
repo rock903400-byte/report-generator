@@ -92,7 +92,7 @@ def build_ai_prompt(d):
     if prov_note == "資料缺失":
         prov_text = "無資料（原始缺漏）"
     elif prov_note == "無逾期":
-        prov_text = "0.0%（無逾期貸款）"
+        prov_text = "無逾期（協會網站原始標示）"
     else:
         prov_text = fmt_pct(d["eProv"])
 

@@ -41,11 +41,16 @@ def test_string_percentage_values():
     assert "2.0" in svg
 
 def test_string_special_values():
-    svg = _sparkline_svg(["0.0%（無逾期）", "1.0%", "—（資料缺失）", "2.0%"])
+    svg = _sparkline_svg(["無逾期", "1.0%", "—（資料缺失）", "2.0%", "3.0%"])
     assert "<polyline" in svg
     assert "22.0" in svg
     assert "12.0" in svg
     assert "2.0" in svg
+
+def test_no_ovd_not_plotted_as_zero():
+    # 「無逾期」網站沒有數字，不可畫成 0；剩一個數值時不畫線
+    assert _sparkline_svg(["無逾期", "1.0%"]) == ""
+    assert _sparkline_svg(["0.0%（無逾期）", "1.0%"]) == ""
 
 def test_none_values_mixed():
     svg = _sparkline_svg([1.0, None, 2.0, None, 3.0])

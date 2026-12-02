@@ -110,7 +110,8 @@ class TestBuildAiPrompt:
         d = _make_d()
         d["eProv_note"] = "無逾期"
         prompt = build_ai_prompt(d)
-        assert "無逾期貸款" in prompt
+        assert "提撥率：無逾期（協會網站原始標示）" in prompt
+        assert "無逾期貸款" not in prompt
 
     def test_prov_high_value_shown_as_is(self):
         d = _make_d()

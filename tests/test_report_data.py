@@ -261,6 +261,49 @@ def test_extract_union_data_eProv_note_missing():
     assert d["eProv_note"] == "資料缺失"
 
 
+def test_clean_excel_no_ovd_flag_separate_from_missing():
+    from report_data import _clean_excel
+
+    df_m, df_l = _build_raw_dfs()
+    df_l["提撥率"] = ["無逾期", None, "0.017"]  # 11504 / 11412 / 11312
+    _, cl = _clean_excel(df_m, df_l)
+    # 排序後依序為 11312、11412、11504
+    assert cl["提撥率_無逾期"].tolist() == [False, False, True]
+    assert cl["提撥率_缺失"].tolist() == [False, True, False]
+    assert cl["提撥率"].tolist() == [0.017, 0.0, 0.0]
+
+
+def test_extract_union_data_eProv_note_no_ovd_label_with_ovd():
+    """網站標「無逾期」但逾放比 > 0 → 照網站顯示無逾期，不是資料缺失"""
+    from report_data import _clean_excel, extract_union_data
+
+    df_m = pd.DataFrame(
+        {
+            "年月": ["11504"],
+            "社號": ["9001"],
+            "社名": ["測試社"],
+            "社員數": ["230"],
+            "股金": ["7e7"],
+            "貸放比": ["0.55"],
+            "儲蓄率": ["0.89"],
+        }
+    )
+    df_l = pd.DataFrame(
+        {
+            "年月": ["11504"],
+            "社號": ["9001"],
+            "社名": ["測試社"],
+            "開支比": ["0.98"],
+            "逾放比": ["0.035"],
+            "逾期貸款": ["250e4"],
+            "提撥率": ["無逾期"],
+        }
+    )
+    cm, cl = _clean_excel(df_m, df_l)
+    d = extract_union_data(cm, cl, pd.DataFrame(), "9001")
+    assert d["eProv_note"] == "無逾期"
+
+
 def test_compute_ovd_stats_prov_note():
     from report_data import compute_ovd_stats
 

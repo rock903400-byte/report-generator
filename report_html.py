@@ -164,10 +164,12 @@ def build_kpi_yoy_table(d):
         ovd_v = _lval(yr, "逾放比")
         if prov_v is None:
             return None
+        r = l_ye[l_ye["年月"].dt.year == yr]
+        if not r.empty and "提撥率_無逾期" in r.columns and bool(r.iloc[-1]["提撥率_無逾期"]):
+            return "無逾期"
         if prov_v == 0 and ovd_v == 0:
-            return "0.0%（無逾期）"
+            return "無逾期"
         if prov_v == 0 and ovd_v is not None and ovd_v > 0:
-            r = l_ye[l_ye["年月"].dt.year == yr]
             is_missing = (
                 bool(r.iloc[-1]["提撥率_缺失"])
                 if not r.empty and "提撥率_缺失" in r.columns
@@ -284,8 +286,8 @@ def build_report(d, charts, ai_analysis=None):
         prov_sub = "原始資料缺漏"
         prov_good = True
     elif prov_note == "無逾期":
-        prov_value = "0.0%（無逾期）"
-        prov_sub = "無逾期貸款，無需提撥"
+        prov_value = "無逾期"
+        prov_sub = "協會網站原始標示"
         prov_good = True
     else:
         prov_value = fmt_pct(d["eProv"])
@@ -411,14 +413,19 @@ def build_report(d, charts, ai_analysis=None):
     recent_m["儲蓄率"] = recent_m["儲蓄率"].apply(fmt_pct)
     recent_m["社員數"] = recent_m["社員數"].apply(lambda x: f"{int(x):,}")
 
-    recent_l = d["df_l"].tail(12)[["年月", "逾放比", "開支比", "提撥率", "逾期貸款"]].copy()
+    prov_flags = [c for c in ("提撥率_無逾期", "提撥率_缺失") if c in d["df_l"].columns]
+    recent_l = (
+        d["df_l"].tail(12)[["年月", "逾放比", "開支比", "提撥率", "逾期貸款"] + prov_flags].copy()
+    )
     recent_l["年月"] = recent_l["年月"].dt.strftime("%Y-%m")
 
     def _fmt_prov_row(row):
         prov = row["提撥率"]
         ovd = row["逾放比"]
+        if bool(row.get("提撥率_無逾期", False)):
+            return "無逾期"
         if prov == 0 and ovd == 0:
-            return "0.0%（無逾期）"
+            return "無逾期"
         if prov == 0 and ovd > 0:
             is_missing = row.get("提撥率_缺失", True)
             if is_missing:
@@ -426,6 +433,7 @@ def build_report(d, charts, ai_analysis=None):
         return fmt_pct(prov)
 
     recent_l["提撥率"] = recent_l.apply(_fmt_prov_row, axis=1)
+    recent_l = recent_l.drop(columns=prov_flags)
     recent_l["逾放比"] = recent_l["逾放比"].apply(fmt_pct)
     recent_l["開支比"] = recent_l["開支比"].apply(fmt_pct)
     recent_l["逾期貸款"] = recent_l["逾期貸款"].apply(fmt)

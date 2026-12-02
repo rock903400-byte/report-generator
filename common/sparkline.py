@@ -15,10 +15,8 @@ def _sparkline_svg(values, width=80, height=24, color="#3B82F6"):
         if isinstance(v, (int, float)):
             clean_vals.append(float(v))
         elif isinstance(v, str):
-            if "資料缺失" in v or "—" in v:
-                continue
-            if "無逾期" in v:
-                clean_vals.append(0.0)
+            # 「無逾期」網站沒有給數字，跟資料缺失一樣不畫點（不當成 0）
+            if "資料缺失" in v or "—" in v or "無逾期" in v:
                 continue
             try:
                 # 移除非數字和小數點、負號的字元

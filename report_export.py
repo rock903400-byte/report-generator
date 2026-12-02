@@ -33,6 +33,13 @@ def export_excel(d, output_path):
     # 保留所需的欄位
     df_sheet1 = recent_m[["年月", "社員數", "股金", "貸放比", "儲蓄率"]].copy()
     df_sheet2 = recent_l[["年月", "逾放比", "開支比", "提撥率"]].copy()
+    # 網站標「無逾期」或原本空白的月份照原樣輸出，不寫成 0
+    if "提撥率_無逾期" in recent_l.columns or "提撥率_缺失" in recent_l.columns:
+        df_sheet2["提撥率"] = df_sheet2["提撥率"].astype(object)
+        if "提撥率_缺失" in recent_l.columns:
+            df_sheet2.loc[recent_l["提撥率_缺失"].astype(bool), "提撥率"] = None
+        if "提撥率_無逾期" in recent_l.columns:
+            df_sheet2.loc[recent_l["提撥率_無逾期"].astype(bool), "提撥率"] = "無逾期"
 
     # 計算 KPI 摘要
     rc = d.get("risk_count", 0)
@@ -58,8 +65,8 @@ def export_excel(d, output_path):
         prov_value = "—（資料缺失）"
         prov_sub = "原始資料缺漏"
     elif prov_note == "無逾期":
-        prov_value = "0.0%（無逾期）"
-        prov_sub = "無逾期貸款，無需提撥"
+        prov_value = "無逾期"
+        prov_sub = "協會網站原始標示"
     else:
         prov_value = fmt_pct(d["eProv"])
         prov_sub = f"{'充足 ✓' if prov_ok else '不足 ✗'}（門檻 {prov_thr * 100:.0f}%）"

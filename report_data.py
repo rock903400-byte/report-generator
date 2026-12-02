@@ -49,10 +49,11 @@ def _clean_excel(df_m_raw, df_l_raw):
     df_l_raw["開支比"] = defensive_clean_series(
         pd.to_numeric(df_l_raw["開支比"], errors="coerce").fillna(0), "開支比"
     )
-    prov_raw = pd.to_numeric(
-        df_l_raw.get("提撥率", pd.Series(0, index=df_l_raw.index, dtype=float)), errors="coerce"
-    )
-    df_l_raw["提撥率_缺失"] = prov_raw.isna()
+    prov_src = df_l_raw.get("提撥率", pd.Series(0, index=df_l_raw.index, dtype=float))
+    prov_raw = pd.to_numeric(prov_src, errors="coerce")
+    # 協會網站原本就標「無逾期」的月份：另存旗標照原樣顯示，不算資料缺失
+    df_l_raw["提撥率_無逾期"] = prov_src.astype(str).str.contains("無逾期", na=False)
+    df_l_raw["提撥率_缺失"] = prov_raw.isna() & ~df_l_raw["提撥率_無逾期"]
     df_l_raw["提撥率"] = prov_raw.fillna(0)
 
     df_m = df_m_raw.dropna(subset=["年月"]).sort_values(["社號", "年月"])
@@ -177,7 +178,14 @@ def extract_union_data(df_m, df_l, df_csv, union_id):
         if not union_l.empty and "提撥率" in union_l.columns
         else 0.0
     )
-    if eProv == 0 and eOvd == 0:
+    last_no_ovd = (
+        bool(union_l["提撥率_無逾期"].iloc[-1])
+        if not union_l.empty and "提撥率_無逾期" in union_l.columns
+        else False
+    )
+    if last_no_ovd:
+        eProv_note = "無逾期"
+    elif eProv == 0 and eOvd == 0:
         eProv_note = "無逾期"
     elif eProv == 0 and eOvd > 0:
         is_missing = (

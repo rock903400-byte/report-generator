@@ -202,6 +202,32 @@ class TestBuildKpiYoyTable:
         assert "貸放比" in result
         assert "逾放比" in result
 
+    def test_prov_no_ovd_label_in_yoy_table(self):
+        df_m = pd.DataFrame(
+            {
+                "年月": pd.to_datetime(["2025-12-01", "2024-12-01"]),
+                "社員數": [210, 220],
+                "股金": [5e7, 5.5e7],
+                "貸放比": [0.45, 0.48],
+                "儲蓄率": [0.85, 0.86],
+            }
+        )
+        df_l = pd.DataFrame(
+            {
+                "年月": pd.to_datetime(["2025-12-01", "2024-12-01"]),
+                "逾放比": [0.03, 0.04],
+                "開支比": [0.95, 0.96],
+                "提撥率": [0.0, 0.016],
+                "逾期貸款": [2.5e6, 2.6e6],
+                "提撥率_無逾期": [True, False],
+                "提撥率_缺失": [False, False],
+            }
+        )
+        result = build_kpi_yoy_table({"df_m": df_m, "df_l": df_l})
+        assert "無逾期" in result
+        assert "資料缺失" not in result
+        assert "0.0%（無逾期）" not in result
+
     def test_with_csv_lending_rate(self):
         df_m = pd.DataFrame(
             {
@@ -348,6 +374,23 @@ class TestBuildReport:
         charts = {"member_capital_trend": "<div>chart</div>"}
         html = build_report(d, charts)
         assert "無逾期" in html
+        assert "協會網站原始標示" in html
+        assert "0.0%（無逾期）" not in html
+        assert "無逾期貸款，無需提撥" not in html
+
+    def test_recent_table_shows_no_ovd_label_even_with_ovd(self):
+        # 網站標「無逾期」但當月逾放比 > 0：近期表要照網站寫無逾期，不可寫資料缺失
+        d = self._make_d()
+        df_l = d["df_l"].copy()
+        df_l.loc[0, "提撥率"] = 0.0
+        df_l["提撥率_無逾期"] = [True, False, False, False]
+        df_l["提撥率_缺失"] = [False, False, False, False]
+        d["df_l"] = df_l
+        charts = {"member_capital_trend": "<div>chart</div>"}
+        html = build_report(d, charts)
+        assert "無逾期" in html
+        assert "資料缺失" not in html
+        assert "提撥率_無逾期" not in html
 
     def test_kpi_prov_note_missing(self):
         d = self._make_d()
